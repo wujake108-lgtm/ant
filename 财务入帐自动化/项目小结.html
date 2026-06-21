@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飞扬动力 · 财务自动入帐 — 项目小结</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    line-height: 1.7;
+    padding: 40px 20px;
+  }
+  .container { max-width: 800px; margin: 0 auto; }
+  h1 {
+    font-size: 2em;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: #64748b; margin-bottom: 40px; font-size: 0.95em; }
+  .section {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+  }
+  .section h2 {
+    font-size: 1.2em;
+    color: #38bdf8;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #334155;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+  }
+  th { color: #94a3b8; font-weight: 600; font-size: 0.9em; }
+  td { font-size: 0.95em; }
+  .coord { font-family: "Consolas", monospace; color: #fbbf24; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; font-size: 0.95em; }
+  .file { color: #34d399; font-family: "Consolas", monospace; }
+  .tag {
+    display: inline-block;
+    background: #334155;
+    color: #94a3b8;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+  .note { color: #64748b; font-size: 0.85em; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>飞扬动力 · 财务自动入帐</h1>
+  <p class="subtitle">项目小结 · 2026-05-18</p>
+
+  <div class="section">
+    <h2>项目概述</h2>
+    <p>自动解析订单文件夹/文件名，自动导入飞扬动力广告公司管理软件，实现财务入帐自动化。</p>
+    <div style="margin-top:12px">
+      <span class="tag">Python</span>
+      <span class="tag">pyautogui</span>
+      <span class="tag">Windows API</span>
+      <span class="tag">UI自动化</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>核心文件</h2>
+    <table>
+      <tr><th>文件</th><th>说明</th></tr>
+      <tr><td class="file">quick_open_bill.py</td><td>主程序，完成完整开单流程</td></tr>
+      <tr><td class="file">calibrate.py</td><td>坐标校准工具，可逐点测试并记录坐标</td></tr>
+      <tr><td class="file">config.json</td><td>窗口标题、快捷键、延迟、保存重试等流程配置</td></tr>
+      <tr><td class="file">customer_mapping.json</td><td>客户简称→全称映射表</td></tr>
+      <tr><td class="file">legacy/</td><td>早期版本归档（auto_bill.py、auto_import.py），保留参考</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>已校准坐标</h2>
+    <p style="font-size:0.9em;color:#94a3b8;">PS 测量，原点左上角，窗口最大化时</p>
+    <table>
+      <tr><th>位置</th><th>坐标</th><th>说明</th></tr>
+      <tr><td>业务处理标签</td><td class="coord">(370, 70)</td><td>顶部标签切换</td></tr>
+      <tr><td>加工制作单</td><td class="coord">(290, 370)</td><td>左侧菜单</td></tr>
+      <tr><td>客户名称栏</td><td class="coord">(215, 288)</td><td>填写客户名称</td></tr>
+      <tr><td>项目名称列</td><td class="coord">(315, 540)</td><td>双击打开文件选择器</td></tr>
+      <tr><td>文件列表点击</td><td class="coord">(1050, 500)</td><td>粘贴路径后转移焦点</td></tr>
+      <tr><td>确认按钮</td><td class="coord">(1590, 980)</td><td>右下角红色按钮</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>技术要点</h2>
+    <ul>
+      <li><strong>坐标策略</strong>：全部使用 PS 测量的屏幕绝对坐标，脚本中 offset 强制为 0</li>
+      <li><strong>鼠标操作</strong>：使用 pyautogui 代替 ctypes，自动处理 DPI 缩放</li>
+      <li><strong>窗口管理</strong>：启动后自动最大化窗口，确保坐标基准一致</li>
+      <li><strong>文件选择</strong>：Ctrl+L 粘贴路径 → 点击转移焦点 → Ctrl+A 全选 → Enter 确认</li>
+      <li><strong>中文输入</strong>：通过剪贴板 + Ctrl+V 实现中文粘贴</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>待优化方向</h2>
+    <ul>
+      <li>确认按钮前等待时间从 40s 改为 10s，需观察是否足够</li>
+      <li>错误检测和重试逻辑可以更精细</li>
+      <li>批量开单（多个文件夹）流程待完善</li>
+      <li>当前为单文件开单流程</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>经验教训</h2>
+    <ul>
+      <li><strong>先读文档再动手</strong> — 项目小结/CLAUDE.md 里已有的约定必须先遵守，不要凭直觉引入新逻辑</li>
+      <li><strong>不引入多余通用逻辑</strong> — 窗口偏移量 (win.left/win.top) 在最大化窗口下为 0，不要套用通用模板</li>
+      <li><strong>PS 绝对坐标 + offset=0</strong> — 这是本项目的坐标策略，校准工具和主程序都必须遵循</li>
+      <li><strong>UI 自动化要考虑焦点</strong> — 子窗口关闭后焦点不一定回到主窗口，跨窗口操作前需重新激活</li>
+    </ul>
+    <p class="note">后续继续以「PS 屏幕绝对坐标 + offset=0」方式提供新坐标。</p>
+  </div>
+
+</div>
+</body>
+</html>

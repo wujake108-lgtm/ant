@@ -1,0 +1,53 @@
+{
+  "feiyang_dongli": {
+    "window_title": "飞扬动力广告公司管理软件",
+    "exe_name": "pxClient.exe",
+    "exe_paths": [
+      "D:\\飞扬动力软件\\Client\\pxClient.exe",
+      "D:\\Program Files\\飞扬动力\\Client\\pxClient.exe"
+    ],
+    "hotkeys": {
+      "new_order": "ctrl+n",
+      "save": "ctrl+s",
+      "confirm": "enter",
+      "exit": "esc"
+    },
+    "delays": {
+      "after_click": 0.5,
+      "after_paste": 0.3,
+      "file_picker_nav": 0.5,
+      "file_picker_confirm": 0.5
+    }
+  },
+  "screen": {
+    "width": 1920,
+    "height": 1080,
+    "note": "校准时的屏幕分辨率，换显示器/改 DPI 后需重新校准"
+  },
+  "coords": {
+    "tab_business":   [370, 70],
+    "menu_bill":      [290, 370],
+    "field_customer": [215, 288],
+    "field_date":     [1370, 216],
+    "field_project":  [315, 540],
+    "file_list":      [1050, 500],
+    "btn_confirm":    [1580, 975],
+    "icon_save":      [311, 157]
+  },
+  "save_icon": {
+    "note": "保存图标变灰=保存成功的判定。保存前图标为紫色（R/G/B 差异大），保存后为浅灰（R/G/B 接近）。gray_threshold 是 R/G/B 三通道最大差值小于该值即视为灰色",
+    "sample_size": 6,
+    "gray_threshold": 25
+  },
+  "defaults": {
+    "units": ["张", "个", "单", "套", "平方米", "M²"],
+    "price_per_unit": 0.0,
+    "payment_method": "未结"
+  },
+  "bill_workflow": {
+    "wait_analysis_first": 40,
+    "wait_analysis_second": 15,
+    "max_save_retries": 5,
+    "verify_save_by": "button_color"
+  }
+}

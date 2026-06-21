@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>飞扬动力 - 坐标校准工具</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #1a1a2e; color: #eee; font-family: "Microsoft YaHei", sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  h1 { margin-bottom: 10px; color: #00d4ff; }
+  .info { color: #aaa; margin-bottom: 15px; font-size: 14px; }
+  #canvas-wrap { position: relative; border: 2px solid #333; cursor: crosshair; }
+  canvas { display: block; }
+  #coords { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); color: #00ff88; padding: 12px 30px;
+            border-radius: 8px; font-size: 22px; font-weight: bold; z-index: 100;
+            border: 1px solid #00ff88; }
+  #coords span { color: #ffaa00; }
+  .legend { margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .instructions { margin-top: 15px; background: rgba(255,255,255,0.05); padding: 15px 25px;
+                  border-radius: 8px; max-width: 700px; font-size: 14px; line-height: 1.8; }
+  .instructions b { color: #00d4ff; }
+  #click-log { margin-top: 10px; background: rgba(0,0,0,0.5); padding: 10px 20px;
+               border-radius: 6px; font-size: 13px; max-width: 600px; min-height: 40px; }
+  #click-log div { margin: 2px 0; }
+  .coord-val { color: #00ff88; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>飞扬动力 · 坐标校准图</h1>
+<p class="info">显示器 1920×1080 | 鼠标移动到图上查看坐标 | 点击记录坐标</p>
+
+<div id="canvas-wrap">
+  <canvas id="canvas" width="960" height="540"></canvas>
+</div>
+
+<div id="coords">X: <span id="cx">0</span> &nbsp; Y: <span id="cy">0</span></div>
+
+<div class="legend">
+  <div class="legend-item"><span class="legend-dot" style="background:#ff4444"></span> ① 业务处理标签</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#44ff44"></span> ② 加工制作单</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#4488ff"></span> ③ 客户名称填写栏</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#ff88ff"></span> ④ 项目名称列</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#ffaa00"></span> ⑤ 确认按钮</div>
+</div>
+
+<div class="instructions">
+  <b>使用方法：</b><br>
+  1. 把鼠标移到飞扬动力窗口的目标位置，记下坐标（看左下角显示）<br>
+  2. 在图上点击对应区域，会记录你的点击<br>
+  3. 把坐标告诉我，我来更新脚本<br>
+  <br>
+  <b>提示：</b> 飞扬动力窗口左上角约在 (0,0)，右下角约在 (1920,1080)。
+  你只需要告诉我目标位置的 <b>绝对屏幕坐标 (X, Y)</b> 即可。
+</div>
+
+<div id="click-log">
+  <b>点击记录：</b>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = 960, H = 540;
+
+// Draw grid
+function drawGrid() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += W/8) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += H/6) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Scale label
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = '11px monospace';
+  for (let i = 0; i <= 8; i++) {
+    ctx.fillText(Math.round(i * 240), i * W/8 + 3, 14);
+  }
+  for (let i = 0; i <= 6; i++) {
+    ctx.fillText(Math.round(i * 180), 3, i * H/6 + 14);
+  }
+
+  // Title bar area
+  ctx.fillStyle = 'rgba(255,100,100,0.15)';
+  ctx.fillRect(0, 0, W, 35);
+  ctx.fillStyle = '#ff6666';
+  ctx.font = '14px "Microsoft YaHei"';
+  ctx.fillText('← 标题栏 / 菜单栏', 10, 24);
+
+  // Left sidebar area
+  ctx.fillStyle = 'rgba(68,255,68,0.1)';
+  ctx.fillRect(0, 35, 80, H - 35);
+  ctx.fillStyle = '#44ff44';
+  ctx.save();
+  ctx.translate(12, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('左侧边栏', 0, 0);
+  ctx.restore();
+
+  // FeiYangDongLi simulated UI
+  // Top nav tabs
+  const tabs = ['个人中心', '基础档案', '业务处理', '报表统计', '人事工资', '系统设置'];
+  const tabWidth = W / tabs.length;
+  tabs.forEach((tab, i) => {
+    if (i === 2) {
+      ctx.fillStyle = 'rgba(255,68,68,0.3)';
+      ctx.fillRect(i * tabWidth, 35, tabWidth, 30);
+      ctx.fillStyle = '#ff4444';
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(i * tabWidth, 35, tabWidth, 30);
+      ctx.fillStyle = '#aaa';
+    }
+    ctx.font = '13px "Microsoft YaHei"';
+    ctx.fillText(tab, i * tabWidth + tabWidth/2 - 25, 55);
+  });
+
+  // Business processing menu
+  ctx.fillStyle = 'rgba(68,255,68,0.15)';
+  ctx.fillRect(10, 80, 150, 300);
+  ctx.fillStyle = '#44ff44';
+  ctx.font = 'bold 14px "Microsoft YaHei"';
+  ctx.fillText('广告制作加工', 15, 100);
+  ctx.font = '12px "Microsoft YaHei"';
+  ctx.fillStyle = '#44ff44';
+  ctx.fillText('▸ 加工制作单', 25, 125);
+  ctx.fillStyle = '#aaa';
+  ctx.fillText('▸ 外协加工单', 25, 150);
+  ctx.fillText('▸ 业务报价单', 25, 175);
+  ctx.fillText('▸ 业务单跟踪', 25, 200);
+
+  // Form area
+  ctx.fillStyle = 'rgba(68,136,255,0.1)';
+  ctx.fillRect(180, 80, W - 190, 200);
+  ctx.fillStyle = '#4488ff';
+  ctx.font = 'bold 13px "Microsoft YaHei"';
+  ctx.fillText('加工制作单（新建）', 195, 100);
+
+  // Form fields
+  ctx.font = '12px "Microsoft YaHei"';
+  ctx.fillStyle = '#888';
+  ctx.fillText('客户名称:', 195, 130);
+  ctx.fillStyle = 'rgba(68,136,255,0.3)';
+  ctx.fillRect(270, 118, 180, 20);
+
+  ctx.fillStyle = '#888';
+  ctx.fillText('客户类别:', 195, 160);
+  ctx.fillStyle = '#888';
+  ctx.fillText('联系人:', 195, 190);
+
+  ctx.fillStyle = '#ff88ff';
+  ctx.font = 'bold 13px "Microsoft YaHei"';
+  ctx.fillText('项目名称', 195, 240);
+  ctx.fillStyle = 'rgba(255,136,255,0.3)';
+  ctx.fillRect(195, 250, W - 220, 30);
+
+  // Table grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  for (let y = 290; y < 350; y += 15) {
+    ctx.beginPath(); ctx.moveTo(180, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Confirm button area
+  ctx.fillStyle = 'rgba(255,170,0,0.15)';
+  ctx.fillRect(W - 150, 420, 130, 35);
+  ctx.fillStyle = '#ffaa00';
+  ctx.font = 'bold 13px "Microsoft YaHei"';
+  ctx.fillText('确认', W - 100, 443);
+
+  // Bottom bar
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillRect(0, H - 30, W, 30);
+
+  // Crosshair on mouse
+  if (mouseX !== null) {
+    const mx = (mouseX / 1920) * W;
+    const my = (mouseY / 1080) * H;
+
+    ctx.strokeStyle = '#ff0000';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, my); ctx.lineTo(W, my); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#ff0000';
+    ctx.beginPath();
+    ctx.arc(mx, my, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px monospace';
+    ctx.fillText(`(${mouseX}, ${mouseY})`, mx + 10, my - 10);
+  }
+
+  // Draw recorded clicks
+  clicks.forEach(c => {
+    const cx = (c.x / 1920) * W;
+    const cy = (c.y / 1080) * H;
+    ctx.strokeStyle = c.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = c.color;
+    ctx.font = 'bold 11px "Microsoft YaHei"';
+    ctx.fillText(c.label, cx + 12, cy - 5);
+  });
+}
+
+let mouseX = null, mouseY = null;
+let clicks = [];
+
+const colorMap = {
+  '业务处理': '#ff4444',
+  '加工制作单': '#44ff44',
+  '客户名称': '#4488ff',
+  '项目名称': '#ff88ff',
+  '确认按钮': '#ffaa00',
+};
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 1920 / rect.width;
+  const scaleY = 1080 / rect.height;
+  mouseX = Math.round((e.clientX - rect.left) * scaleX);
+  mouseY = Math.round((e.clientY - rect.top) * scaleY);
+  document.getElementById('cx').textContent = mouseX;
+  document.getElementById('cy').textContent = mouseY;
+  drawGrid();
+});
+
+canvas.addEventListener('mouseleave', () => {
+  mouseX = null; mouseY = null;
+  document.getElementById('cx').textContent = '—';
+  document.getElementById('cy').textContent = '—';
+  drawGrid();
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 1920 / rect.width;
+  const scaleY = 1080 / rect.height;
+  const x = Math.round((e.clientX - rect.left) * scaleX);
+  const y = Math.round((e.clientY - rect.top) * scaleY);
+
+  const labels = ['业务处理', '加工制作单', '客户名称', '项目名称', '确认按钮'];
+  const choice = prompt(
+    `点击坐标: (${x}, ${y})\n\n请选择标记类型:\n1. 业务处理\n2. 加工制作单\n3. 客户名称\n4. 项目名称\n5. 确认按钮\n\n直接输入数字或名称:`,
+    '3'
+  );
+
+  if (choice) {
+    const idx = parseInt(choice) - 1;
+    let label = labels[idx] || choice;
+    clicks.push({ x, y, label, color: colorMap[label] || '#ffffff' });
+
+    const log = document.getElementById('click-log');
+    const entry = document.createElement('div');
+    entry.innerHTML = `<b>${label}:</b> <span class="coord-val">X=${x}, Y=${y}</span>`;
+    log.appendChild(entry);
+
+    drawGrid();
+  }
+});
+
+drawGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+22:27:30 INFO 开始: folder=E:\2026年6月\2026-06-01\三全办公室文化墙
+22:28:10 INFO 步骤8: 等待分析并保存 开始
+22:28:10 INFO 保存图标基准色 @ (311,157): (253, 253, 253)
+22:28:10 INFO 第 1 次保存尝试
+22:28:39 INFO 保存图标当前色: (147, 150, 153)
+22:28:39 WARNING 图标判定失败 before_gray=True after_gray=True
+22:28:39 INFO 截图 → retry_1_noicon.png
+22:28:39 INFO 第 2 次保存尝试
+22:29:08 INFO 保存图标当前色: (147, 150, 153)
+22:29:08 WARNING 图标判定失败 before_gray=True after_gray=True
+22:29:08 INFO 截图 → retry_2_noicon.png
+22:29:08 INFO 第 3 次保存尝试
+22:29:37 INFO 保存图标当前色: (147, 150, 153)
+22:29:37 WARNING 图标判定失败 before_gray=True after_gray=True
+22:29:37 INFO 截图 → retry_3_noicon.png
+22:29:37 INFO 第 4 次保存尝试
